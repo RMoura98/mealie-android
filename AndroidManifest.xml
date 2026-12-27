@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mealie (pt.ody.mealie): a self-hosted Mealie server as an Android app.
+     - The server address is never built in: it's entered on first launch (or in Definições) and the
+       sign-in hand-off page also sends it back with the token.
+     - MainActivity: the site full-screen in a WebView, signed in with a personal Mealie API token
+       (set as the mealie.access_token cookie). Google sign-in can't run inside a WebView, so the
+       token comes from a one-time hand-off page opened in Chrome (front/theme/app-login.html),
+       which returns it via odymealie://auth?token=…
+     - ShareActivity: "Mealie" in the share menu. Takes the shared link (TikTok, Instagram,
+       YouTube, any recipe site) and hands it to ImportService, then closes at once.
+     - ImportService: imports in the background (POST /api/recipes/create/url), with a
+       notification while it runs and one when the recipe is in. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="pt.ody.mealie"
+    android:versionCode="2"
+    android:versionName="1.1">
+
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+    <application
+        android:label="Mealie"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false"
+        android:theme="@style/AppTheme">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+            <!-- Sign-in hand-off from Chrome: odymealie://auth?token=… -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="odymealie" android:host="auth" />
+            </intent-filter>
+        </activity>
+
+        <!-- Definições: long-press the icon (shortcut) or App info → ⚙ (APPLICATION_PREFERENCES). -->
+        <activity
+            android:name=".SettingsActivity"
+            android:label="@string/settings"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ShareActivity"
+            android:exported="true"
+            android:label="Mealie"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".ImportService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+    </application>
+</manifest>

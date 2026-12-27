@@ -80,7 +80,7 @@ final class Mealie {
         con.setReadTimeout(timeoutMs);
         con.setRequestProperty("Authorization", "Bearer " + token(c));
         con.setRequestProperty("Accept", "application/json");
-        con.setRequestProperty("User-Agent", "MealieAndroid/1.0 (pt.ody.mealie)");
+        con.setRequestProperty("User-Agent", "MealieAndroid/1.2 (pt.ody.mealie)");
         if (body != null) {
             con.setDoOutput(true);
             con.setRequestProperty("Content-Type", "application/json");

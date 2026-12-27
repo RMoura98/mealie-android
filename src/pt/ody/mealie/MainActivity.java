@@ -107,8 +107,11 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        s.setMediaPlaybackRequiresUserGesture(true);
-        s.setUserAgentString(s.getUserAgentString() + " MealieAndroid/1.0");
+        // Recipe videos: the page starts the player after a tap on its poster, inside an iframe,
+        // which WebView treats as no gesture; and TikTok's player needs its own (third-party) cookies.
+        s.setMediaPlaybackRequiresUserGesture(false);
+        android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+        s.setUserAgentString(s.getUserAgentString() + " MealieAndroid/1.2");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
@@ -130,6 +133,31 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            private View fullscreen;
+            private CustomViewCallback fullscreenDone;
+
+            // Full-screen video (the player's ⛶ button): WebView only supports it if the app shows the view.
+            @Override
+            public void onShowCustomView(View view, CustomViewCallback callback) {
+                if (fullscreen != null) { callback.onCustomViewHidden(); return; }
+                fullscreen = view;
+                fullscreenDone = callback;
+                view.setBackgroundColor(Color.BLACK);
+                ((ViewGroup) getWindow().getDecorView()).addView(view,
+                        new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                web.setVisibility(View.GONE);
+            }
+
+            @Override
+            public void onHideCustomView() {
+                if (fullscreen == null) return;
+                ((ViewGroup) getWindow().getDecorView()).removeView(fullscreen);
+                fullscreen = null;
+                web.setVisibility(View.VISIBLE);
+                if (fullscreenDone != null) fullscreenDone.onCustomViewHidden();
+                fullscreenDone = null;
+            }
+
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
